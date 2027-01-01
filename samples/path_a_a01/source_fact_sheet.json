@@ -1,0 +1,11 @@
+{
+  "full_name": "Jordan Blake",
+  "contact_line": "jordan.blake@example.invalid | Austin, TX",
+  "facts": [
+    "Worked on a billing app project.",
+    "Personally built two invoice REST endpoints using Python and FastAPI.",
+    "Tested the endpoints using pytest.",
+    "Did NOT deploy the app (another teammate handled deployment and Docker)."
+  ],
+  "persona": "Starts vague ('Worked on a billing app'), clarifies accurately when asked follow-ups, denies deployment/Docker."
+}

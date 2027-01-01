@@ -68,7 +68,7 @@ def test_simulated_candidate_and_single_agent_baseline(tmp_path: Path) -> None:
     sim_gw = LLMGateway(
         cfg,
         client_override=_SingleFake(
-            SimulatedReply(action=AnswerAction.DENY, answer="No, another teammate handled Docker.")
+            SimulatedReply(action="deny", answer="No, another teammate handled Docker.")
         ),
     )
     reply, _ = generate_simulated_candidate_reply(
@@ -78,7 +78,7 @@ def test_simulated_candidate_and_single_agent_baseline(tmp_path: Path) -> None:
         gateway=sim_gw,
         settings=cfg,
     )
-    assert reply.action == AnswerAction.DENY
+    assert reply.as_answer_action() == AnswerAction.DENY
 
     bundle = SingleAgentBundle(
         job_profile=JobProfile(

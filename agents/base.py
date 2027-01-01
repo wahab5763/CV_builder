@@ -50,12 +50,12 @@ _RETRY_AFTER_RE = re.compile(r"try again in\s+(\d+(?:\.\d+)?)\s*s", re.IGNORECAS
 
 
 def _smart_wait(retry_state: RetryCallState) -> float:
-    """Honor provider 'try again in Xs' 429 hint (bounded to 18s), else exponential jitter."""
+    """Honor provider 'try again in Xs' 429 hint (bounded to 45s), else exponential jitter."""
     exc = retry_state.outcome.exception() if retry_state.outcome else None
     if exc is not None:
         m = _RETRY_AFTER_RE.search(str(exc))
         if m:
-            return min(float(m.group(1)) + 0.5, 18.0)
+            return min(float(m.group(1)) + 1.0, 45.0)
     return float(wait_random_exponential(multiplier=1.0, max=8.0)(retry_state))
 
 
@@ -66,6 +66,7 @@ class LLMGateway:
         self._settings = settings
         self._client_override = client_override
         self._logger = get_logger("cv_builder.llm", level=settings.log_level)
+        self.usage_by_session: dict[str, dict[str, dict[str, int]]] = {}
 
     def _build_model(self, model_name: str, temperature: float) -> Any:
         if self._client_override is not None:
@@ -76,6 +77,9 @@ class LLMGateway:
                 f"LLM API key for provider '{self._settings.llm_provider}' is not configured."
             )
         extra_kwargs: dict[str, Any] = {}
+        if self._settings.llm_provider == "groq" and model_name == "qwen/qwen3.8-27b":
+            # qwen/qwen3.8-27b handles json_mode cleanly without strict additionalProperties quirks
+            pass
         if "gpt-oss" in model_name.lower():
             extra_kwargs["reasoning_effort"] = self._settings.llm_reasoning_effort
         return ChatOpenAI(
@@ -158,6 +162,22 @@ class LLMGateway:
         try:
             result, usage = _call()
             latency_ms = int((time.perf_counter() - started) * 1000)
+            sess_bucket = self.usage_by_session.setdefault(session_id, {})
+            agent_bucket = sess_bucket.setdefault(
+                agent_name,
+                {
+                    "calls": 0,
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0,
+                    "latency_ms": 0,
+                },
+            )
+            agent_bucket["calls"] += 1
+            agent_bucket["input_tokens"] += usage.get("input_tokens", 0)
+            agent_bucket["output_tokens"] += usage.get("output_tokens", 0)
+            agent_bucket["total_tokens"] += usage.get("total_tokens", 0)
+            agent_bucket["latency_ms"] += latency_ms
             self._logger.info(
                 "Agent LLM call succeeded",
                 extra={

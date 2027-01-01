@@ -1,0 +1,1 @@
+Backend Python Developer. Requirements: Python, FastAPI, automated testing with pytest, Docker deployment. Responsibilities: build REST APIs and write tests.

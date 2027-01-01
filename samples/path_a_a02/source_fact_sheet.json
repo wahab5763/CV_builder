@@ -1,0 +1,11 @@
+{
+  "full_name": "Maya Lin",
+  "contact_line": "maya.lin@example.invalid | Seattle, WA",
+  "facts": [
+    "Completed B.Sc. in Statistics (2022 - 2026) at Pacific Tech University.",
+    "Coursework project: analyzed 12,000 retail transactions using SQL and Python pandas.",
+    "Built pivot-table summaries in Excel for capstone course.",
+    "Zero paid employment or internship history."
+  ],
+  "persona": "Fresh grad with coursework only; explicitly states no prior employers."
+}

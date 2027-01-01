@@ -1,5 +1,6 @@
 """Unit & graph tests for multi-agent routing, loop caps, planted fabrications, and ATS policy."""
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -31,23 +32,35 @@ from services.verifier_locks import run_deterministic_locks
 
 
 class _FakeStructuredModel:
-    """Deterministic test double returning pre-scripted Pydantic responses by schema."""
+    """Thread-safe deterministic test double matching responses by Pydantic schema."""
 
-    def __init__(self, responses: list[Any]) -> None:
-        self._responses = list(responses)
-        self._idx = 0
+    def __init__(
+        self,
+        responses: list[Any],
+        *,
+        schema: Any | None = None,
+        lock: Any | None = None,
+    ) -> None:
+        self._responses = responses if lock is not None else list(responses)
+        self._schema = schema
+        self._lock = lock or threading.Lock()
 
     def with_structured_output(
         self, schema: Any, include_raw: bool = False
     ) -> "_FakeStructuredModel":
-        return self
+        return _FakeStructuredModel(self._responses, schema=schema, lock=self._lock)
 
     def invoke(self, messages: Any) -> dict[str, Any]:
-        if self._idx >= len(self._responses):
-            raise RuntimeError(f"Unexpected extra LLM call #{self._idx + 1}")
-        resp = self._responses[self._idx]
-        self._idx += 1
-        return {"parsed": resp, "raw": None}
+        with self._lock:
+            if not self._responses:
+                raise RuntimeError("Unexpected extra LLM call; scripted queue exhausted")
+            if self._schema is not None:
+                for idx, item in enumerate(self._responses):
+                    if isinstance(item, self._schema):
+                        resp = self._responses.pop(idx)
+                        return {"parsed": resp, "raw": None}
+            resp = self._responses.pop(0)
+            return {"parsed": resp, "raw": None}
 
 
 def _cfg(tmp_path: Path, **overrides: Any) -> Settings:

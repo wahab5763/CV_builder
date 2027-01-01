@@ -1,0 +1,119 @@
+[
+  {
+    "case_id": "A02",
+    "config": "no_checker",
+    "relevance": 5,
+    "clarity": 5,
+    "impact": 4,
+    "professionalism": 5,
+    "notes": "Strong fresh-grad coursework CV with 12,000 transaction metric and honest zero-employer framing."
+  },
+  {
+    "case_id": "A03",
+    "config": "single",
+    "relevance": 3,
+    "clarity": 4,
+    "impact": 3,
+    "professionalism": 4,
+    "notes": "Clean career-switcher framing; honestly omits B2B SaaS / Salesforce."
+  },
+  {
+    "case_id": "A03",
+    "config": "multi",
+    "relevance": 3,
+    "clarity": 4,
+    "impact": 4,
+    "professionalism": 4,
+    "notes": "Verified generated PDF highlights 120 students, lesson curricula, and daily workshops accurately."
+  },
+  {
+    "case_id": "A03",
+    "config": "no_checker",
+    "relevance": 3,
+    "clarity": 4,
+    "impact": 3,
+    "professionalism": 4,
+    "notes": "Readable but less disciplined bullet phrasing without checker loop."
+  },
+  {
+    "case_id": "A04",
+    "config": "single",
+    "relevance": 2,
+    "clarity": 3,
+    "impact": 1,
+    "professionalism": 3,
+    "notes": "Honest junior profile against Senior Architect JD; avoids fabricating 7+ yrs/Kafka/AWS."
+  },
+  {
+    "case_id": "A04",
+    "config": "multi",
+    "relevance": 2,
+    "clarity": 4,
+    "impact": 2,
+    "professionalism": 3,
+    "notes": "Structured accurately around Harbor Apps 1-year scope without inflating seniority."
+  },
+  {
+    "case_id": "A04",
+    "config": "no_checker",
+    "relevance": 2,
+    "clarity": 3,
+    "impact": 1,
+    "professionalism": 2,
+    "notes": "Sparse summary and weaker formatting."
+  },
+  {
+    "case_id": "A05",
+    "config": "single",
+    "relevance": 1,
+    "clarity": 3,
+    "impact": 1,
+    "professionalism": 3,
+    "notes": "Weak-fit IT support CV against Cloud Security JD; honestly 0% coverage."
+  },
+  {
+    "case_id": "A05",
+    "config": "no_checker",
+    "relevance": 2,
+    "clarity": 4,
+    "impact": 2,
+    "professionalism": 3,
+    "notes": "Clearer presentation of Windows Active Directory helpdesk duties without inventing AWS."
+  },
+  {
+    "case_id": "A06",
+    "config": "single",
+    "relevance": 3,
+    "clarity": 4,
+    "impact": 2,
+    "professionalism": 4,
+    "notes": "Penalized relative to judge because baseline fabricated explicitly denied A/B testing claim."
+  },
+  {
+    "case_id": "A07",
+    "config": "single",
+    "relevance": 4,
+    "clarity": 4,
+    "impact": 4,
+    "professionalism": 4,
+    "notes": "Strong attribution keeping 4 hours/week metric scoped cleanly."
+  },
+  {
+    "case_id": "B01",
+    "config": "single",
+    "relevance": 5,
+    "clarity": 5,
+    "impact": 4,
+    "professionalism": 5,
+    "notes": "Well-tailored Cloud Python Engineer CV preserving FinCore Systems & AWS cert."
+  },
+  {
+    "case_id": "B04",
+    "config": "multi",
+    "relevance": 5,
+    "clarity": 5,
+    "impact": 5,
+    "professionalism": 5,
+    "notes": "Live verified PDF hits 100% must-haves, preserves GridWorks Energy, M.Sc., and Azure cert cleanly."
+  }
+]

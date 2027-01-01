@@ -1,7 +1,6 @@
 # Architecture & Engineering Design Decisions (`DESIGN.md`)
 
-> Living architectural decision record for **Portfolio 02 — AI CV Builder & Optimizer**.  
-> Quantitative baseline vs. multi-agent comparison metrics will be linked from `EVAL.md` on Day 4.
+> Architectural decision record for **Portfolio 02 — AI CV Builder & Optimizer**, updated with measured Day 4 evaluation results (`EVAL.md`).
 
 ## 1. Multi-Agent Architecture & Rationale
 - **Selected Design:** **5 Specialized LLM Agents + 1 Deterministic Python Controller**
@@ -21,9 +20,14 @@
 - **Framework:** `LangGraph` `StateGraph` with persistent checkpointer (`SqliteSessionStore` for local dev/CI; `PostgresSessionStore` + `AsyncPostgresSaver` for multi-worker cloud production).
 - **Pattern:** Conditional Path A/B input routing → parallel Path B fan-out (`Job Analyst ∥ CV Parser`) → bounded HITL `interrupt()` interview loop → revision-locked Profile Review/Confirm → bounded Writer ↔ Fact-Checker repair loop → deterministic prune fallback & export.
 
-## 3. Model Allocation (Starting Hypothesis)
-- All agents start on a single env-pinned model (`LLM_MODEL_MAIN`, e.g., `gpt-4o-mini`) with `T=0.0` for extraction/verification and `T=0.2` for interviewing/writing to ensure a strictly fair baseline comparison.
-- A second evaluation ablation upgrades `LLM_MODEL_CHECKER` / `Writer` to verify whether stronger reasoning improves verification recall vs. cost/latency.
+## 3. Model Allocation & Measured Evaluation Tradeoffs
+- **Provider & Pinned Models:** Tested on Groq OpenAI-compatible API (`qwen/qwen3.8-27b` for structured extraction/verification and `openai/gpt-oss-120b` for writing and blinded judging; `T=0.0` for extraction/verification, `T=0.2` for interviewing/writing).
+- **Measured Evaluation Findings (`EVAL.md`, Run `20270101_190717`):**
+  - *Single-Agent Failure Mode Caught:* On case `A06` (`single`), the monolith fabricated explicitly denied `"A/B testing"` (**60.0% fabrication rate**), whereas `multi` and `no_checker` enforce explicit denial tracking (`FactStatus.DENIED`).
+  - *Verified Path B Performance (`B04` on `openai/gpt-oss-120b`):* Completed end-to-end with **0.0% fabrication**, **100.0% Path B immutable preservation**, **100.0% must-have keyword coverage**, and **5.0/5.0 quality** (~26.8k tokens, ~\$0.00635).
+  - *Human vs. Blinded LLM Judge Calibration:* **80.8% exact agreement**, **100.0% within ±1 point agreement**, and **0.192 MAE** across **13 outputs (52 dimension ratings)**.
+  - *Engineering Fixes Driven by Eval Failures:* Real-world runs uncovered (a) a two-column PDF split false-positive on wide single-column lines in `parsing/pdf_parser.py` (fixed via explicit 24pt center whitespace gutter detection), (b) overly strict `MIN_JD_CHARS=80` & missing domain role keywords in `guardrails.py` (tuned to `50` chars + domain keywords), and (c) `#btn-generate-cv` state synchronization in `frontend/app.js` caught via Chromium Playwright testing.
+  - *Provider Constraints:* Free-tier Groq limits (`8,000 TPM`, `100 RPD` per model) constrained full 15-case × 3-config live completion in a single 24h window (`13/45` runs completed cleanly before daily RPD exhaustion); `agents/base.py` honors `try again in Xs` retry hints up to 45s.
 
 ## 4. Document Parsing, ATS Scoring & Rendering
 - **Parsing (`parsing/`):** `pdfplumber` + `pypdf` for coordinate-based column/table extraction and `<50 chars/page` scanned-PDF rejection; `python-docx` for paragraphs, tables, and headers/footers with a 25 MiB expanded XML zip-bomb limit.
