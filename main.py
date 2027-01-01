@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import Settings, get_settings
+from guardrails import GuardrailError
 from schemas import ErrorEnvelope, HealthResponse
 from storage.base import ConflictError, NotFoundError, SessionRepository
 from storage.factory import create_session_store
@@ -114,6 +115,17 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             retryable=retryable,
         )
         return JSONResponse(status_code=status_code, content=envelope.model_dump())
+
+    @app.exception_handler(GuardrailError)
+    async def handle_guardrail(request: Request, exc: GuardrailError) -> JSONResponse:
+        return _error_response(
+            request,
+            exc.status_code,
+            exc.error_code,
+            str(exc),
+            field=exc.field,
+            retryable=exc.retryable,
+        )
 
     @app.exception_handler(NotFoundError)
     async def handle_not_found(request: Request, exc: NotFoundError) -> JSONResponse:
