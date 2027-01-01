@@ -1,0 +1,142 @@
+"""Shared async/sync LLM gateway with bounded retries, timeouts, and token accounting."""
+
+import time
+from pathlib import Path
+from typing import Any, TypeVar
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_random_exponential
+
+from config import Settings
+from guardrails import UpstreamUnavailableError
+from telemetry.logger import get_logger
+
+TModel = TypeVar("TModel", bound=BaseModel)
+
+PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
+
+
+def load_prompt(filename: str) -> str:
+    """Load a versioned system prompt template from `agents/prompts/`."""
+    path = PROMPTS_DIR / filename
+    return path.read_text(encoding="utf-8").strip()
+
+
+def _is_retryable_exc(exc: BaseException) -> bool:
+    """Retry only transient network/timeout/rate-limit errors, never 4xx schema/auth errors."""
+    status_code = getattr(exc, "status_code", None)
+    if status_code is not None and int(status_code) in (400, 401, 403, 404, 422):
+        return False
+    return True
+
+
+class LLMGateway:
+    """Centralized LLM invocation wrapper enforcing timeouts, retries, and usage tracking."""
+
+    def __init__(self, settings: Settings, *, client_override: Any | None = None) -> None:
+        self._settings = settings
+        self._client_override = client_override
+        self._logger = get_logger("cv_builder.llm", level=settings.log_level)
+
+    def _build_model(self, model_name: str, temperature: float) -> Any:
+        if self._client_override is not None:
+            return self._client_override
+        api_key, base_url = self._settings.active_openai_compatible_config()
+        if not api_key:
+            raise UpstreamUnavailableError(
+                f"LLM API key for provider '{self._settings.llm_provider}' is not configured."
+            )
+        return ChatOpenAI(
+            model=model_name,
+            api_key=api_key,
+            base_url=base_url,
+            temperature=temperature,
+            timeout=self._settings.llm_timeout_seconds,
+            max_retries=0,  # Managed explicitly via tenacity below
+        )
+
+    def invoke_structured(
+        self,
+        *,
+        session_id: str,
+        agent_name: str,
+        model_name: str,
+        temperature: float,
+        system_prompt: str,
+        user_prompt: str,
+        schema: type[TModel],
+    ) -> tuple[TModel, dict[str, int]]:
+        """Invoke an LLM with Pydantic structured output, bounded retries, and latency logging.
+
+        Returns `(parsed_model, usage_dict)`.
+        """
+        started = time.perf_counter()
+
+        @retry(
+            stop=stop_after_attempt(self._settings.llm_max_retries + 1),
+            wait=wait_random_exponential(multiplier=0.5, max=4.0),
+            retry=retry_if_exception(_is_retryable_exc),
+            reraise=True,
+        )
+        def _call() -> tuple[TModel, dict[str, int]]:
+            model = self._build_model(model_name, temperature)
+            structured = model.with_structured_output(schema, include_raw=True)
+            raw_out = structured.invoke(
+                [
+                    SystemMessage(content=system_prompt),
+                    HumanMessage(content=user_prompt),
+                ]
+            )
+            if isinstance(raw_out, dict) and "parsed" in raw_out:
+                parsed = raw_out["parsed"]
+                raw_msg = raw_out.get("raw")
+                usage = getattr(raw_msg, "usage_metadata", None) or {}
+                if parsed is None:
+                    parsing_err = raw_out.get("parsing_error")
+                    raise ValueError(f"Structured output parsing failed: {parsing_err}")
+                return parsed, {
+                    "input_tokens": int(usage.get("input_tokens", 0)),
+                    "output_tokens": int(usage.get("output_tokens", 0)),
+                    "total_tokens": int(usage.get("total_tokens", 0)),
+                }
+            # Fallback if a test fake returns the parsed Pydantic model directly
+            return raw_out, {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+
+        try:
+            result, usage = _call()
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            self._logger.info(
+                "Agent LLM call succeeded",
+                extra={
+                    "extra_fields": {
+                        "session_id": session_id,
+                        "agent_name": agent_name,
+                        "model": model_name,
+                        "latency_ms": latency_ms,
+                        **usage,
+                    }
+                },
+            )
+            return result, usage
+        except UpstreamUnavailableError:
+            raise
+        except Exception as exc:
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            self._logger.error(
+                "Agent LLM call failed",
+                extra={
+                    "extra_fields": {
+                        "session_id": session_id,
+                        "agent_name": agent_name,
+                        "model": model_name,
+                        "latency_ms": latency_ms,
+                        "error_type": type(exc).__name__,
+                    }
+                },
+            )
+            raise UpstreamUnavailableError(
+                f"Upstream LLM unavailable during {agent_name}. "
+                "Your session progress is saved; please retry."
+            ) from exc
