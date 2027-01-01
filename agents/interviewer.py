@@ -157,11 +157,14 @@ def run_interviewer_step(
     if latest_answer is not None:
         reply_block = sandbox_untrusted_text("untrusted_user_reply", latest_answer)
 
+    reqs_compact = "\n".join(
+        f"- {r.req_id} [{r.priority}]: {r.text}" for r in job_profile.requirements
+    )
     user_prompt = (
         f"Path: {path.value}\n"
         f"Questions already asked: {interview_turns} / {max_questions}\n\n"
-        f"Target Job Requirements:\n"
-        f"{sandbox_untrusted_text('untrusted_jd', job_profile.model_dump_json())}\n\n"
+        f"Target Job ({job_profile.target_role}):\n"
+        f"{sandbox_untrusted_text('untrusted_jd', reqs_compact)}\n\n"
         f"Current Candidate Facts:\n{facts_summary}\n\n"
         f"Path B Gap Analysis:\n{gap_summary}\n\n"
         f"Last Question Asked: {last_question.question_text if last_question else 'None'}\n"
