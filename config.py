@@ -44,11 +44,13 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 24
 
     # LLM Configuration
-    llm_provider: Literal["openai", "google", "anthropic"] = "openai"
+    llm_provider: Literal["openai", "groq", "google", "anthropic"] = "openai"
     llm_model_main: str = "gpt-4o-mini"
     llm_model_checker: str = "gpt-4o-mini"
     llm_model_judge: str = "gpt-4o-mini"
     openai_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
     google_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     llm_timeout_seconds: float = 25.0
@@ -109,11 +111,22 @@ class Settings(BaseSettings):
         """Check whether an API key exists for the selected LLM provider."""
         mapping = {
             "openai": self.openai_api_key,
+            "groq": self.groq_api_key,
             "google": self.google_api_key,
             "anthropic": self.anthropic_api_key,
         }
         secret = mapping.get(self.llm_provider)
         return bool(secret and secret.get_secret_value().strip())
+
+    def active_openai_compatible_config(self) -> tuple[str, str | None]:
+        """Return (api_key, base_url) for OpenAI or Groq OpenAI-compatible endpoints."""
+        if self.llm_provider == "groq":
+            key = self.groq_api_key.get_secret_value().strip() if self.groq_api_key else ""
+            return key, self.groq_base_url
+        if self.llm_provider == "openai":
+            key = self.openai_api_key.get_secret_value().strip() if self.openai_api_key else ""
+            return key, None
+        raise ValueError(f"Provider '{self.llm_provider}' does not use OpenAI-compatible config.")
 
 
 @lru_cache(maxsize=1)

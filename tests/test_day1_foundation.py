@@ -37,6 +37,17 @@ def test_config_rejects_missing_secrets_gracefully(tmp_path: Path) -> None:
     prod_cfg = Settings(_env_file=None, app_env="production")
     assert prod_cfg.cookie_secure is True
 
+    groq_cfg = Settings(
+        _env_file=None,
+        llm_provider="groq",
+        llm_model_main="llama-3.3-70b-versatile",
+        groq_api_key="gsk_test_placeholder_key",
+    )
+    assert groq_cfg.active_api_key_configured() is True
+    key, base_url = groq_cfg.active_openai_compatible_config()
+    assert key == "gsk_test_placeholder_key"
+    assert base_url == "https://api.groq.com/openai/v1"
+
 
 def test_schemas_enforce_immutability_and_provenance() -> None:
     """Immutable categories auto-lock and CVBullet rejects empty supporting_fact_ids."""
@@ -59,11 +70,15 @@ def test_schemas_enforce_immutability_and_provenance() -> None:
 
 def test_log_redaction_strips_secrets_and_pii() -> None:
     """Telemetry sanitizer masks API keys, emails, phones, and raw CV keys."""
-    raw = "Contact jane.doe@example.com or +1-555-234-5678 key sk-testsecret1234567890"
+    raw = (
+        "Contact jane.doe@example.com or +1-555-234-5678 "
+        "key sk-testsecret1234567890 groq gsk_testsecret1234567890"
+    )
     scrubbed = redact_text(raw)
     assert "jane.doe@example.com" not in scrubbed
     assert "555-234-5678" not in scrubbed
     assert "sk-testsecret" not in scrubbed
+    assert "gsk_testsecret" not in scrubbed
 
     payload = sanitize_log_payload(
         {"session_id": "s_1", "raw_cv_text": "SECRET CV", "answer": "My email a@b.com"}
