@@ -38,42 +38,47 @@ def _group_words_to_lines(words: list[dict], y_tolerance: float = 4.0) -> list[s
 def _detect_two_column_split(words: list[dict], page_width: float) -> float | None:
     """Detect whether a page uses a clear two-column layout and return gutter X coordinate.
 
-    Checks if most horizontal bands keep words strictly left or right of the mid-page
-    gutter rather than spanning across the center.
+    Checks whether multiple horizontal rows contain a wide inter-column whitespace gap
+    (>= 24pt) near the page center, rather than normal 3-6pt word spacing.
     """
     if page_width <= 0 or len(words) < 20:
         return None
-    mid = page_width * 0.45
-    gutter_min = page_width * 0.32
-    gutter_max = page_width * 0.58
+    gutter_min = page_width * 0.30
+    gutter_max = page_width * 0.70
 
     rows: dict[int, list[dict]] = defaultdict(list)
     for w in words:
         rows[round(float(w["top"]) / 8.0)].append(w)
 
-    left_only = 0
-    right_only = 0
-    both_without_bridge = 0
-    spanning = 0
+    split_rows = 0
+    continuous_rows = 0
+    gutter_centers: list[float] = []
 
     for row_words in rows.values():
-        has_left = any(float(w["x1"]) < gutter_max for w in row_words)
-        has_right = any(float(w["x0"]) > gutter_min for w in row_words)
-        bridges = any(
-            float(w["x0"]) < gutter_min and float(w["x1"]) > gutter_max for w in row_words
-        )
-        if bridges:
-            spanning += 1
-        elif has_left and has_right:
-            both_without_bridge += 1
-        elif has_left:
-            left_only += 1
-        elif has_right:
-            right_only += 1
+        ordered = sorted(row_words, key=lambda w: float(w["x0"]))
+        has_left = float(ordered[0]["x0"]) < gutter_min
+        has_right = float(ordered[-1]["x1"]) > gutter_max
+        if not (has_left and has_right):
+            continue
+        max_center_gap = 0.0
+        gap_mid = page_width * 0.50
+        for a, b in zip(ordered, ordered[1:], strict=False):
+            gap_start = float(a["x1"])
+            gap_end = float(b["x0"])
+            gap = gap_end - gap_start
+            mid_pt = (gap_start + gap_end) / 2.0
+            if gutter_min <= mid_pt <= gutter_max and gap > max_center_gap:
+                max_center_gap = gap
+                gap_mid = mid_pt
+        if max_center_gap >= 24.0:
+            split_rows += 1
+            gutter_centers.append(gap_mid)
+        else:
+            continuous_rows += 1
 
-    # Require multiple split rows and minimal center-bridging lines
-    if both_without_bridge >= 4 and spanning <= max(2, len(rows) // 6):
-        return mid
+    if split_rows >= 4 and continuous_rows <= max(2, len(rows) // 6):
+        gutter_centers.sort()
+        return gutter_centers[len(gutter_centers) // 2]
     return None
 
 

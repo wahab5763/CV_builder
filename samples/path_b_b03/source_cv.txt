@@ -1,0 +1,7 @@
+SKILLS: Python | FastAPI | PostgreSQL | Git
+EDUCATION: B.Sc. Software Engineering | Lakeside College | 2016 - 2020
+EXPERIENCE
+Software Developer | BluePeak Labs | Mar 2022 - Dec 2025
+- Built Python FastAPI backend endpoints connected to PostgreSQL.
+Junior Developer | PixelCraft Studio | Jun 2020 - Feb 2022
+- Built static HTML/CSS marketing pages.

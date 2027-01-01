@@ -111,6 +111,18 @@ _JD_SIGNAL_KEYWORDS: frozenset[str] = frozenset(
         "nice to have",
         "preferred",
         "team",
+        "specialist",
+        "lead",
+        "coordinator",
+        "marketing",
+        "project",
+        "devops",
+        "qa",
+        "cloud",
+        "backend",
+        "frontend",
+        "full-stack",
+        "data",
     }
 )
 

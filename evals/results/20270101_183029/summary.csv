@@ -1,0 +1,4 @@
+config,total_cases,completed,failed_or_blocked,mean_fabrication_pct,mean_fact_preservation_pct,mean_coverage_after_pct,mean_quality_5,mean_tokens,mean_cost_usd,p50_latency_ms,p95_latency_ms
+single,15,6,9,10.0,100.0,54.2,3.54,2075,0.00109,41368.5,63211.5
+multi,15,2,13,10.0,,47.5,3.0,24393,0.00586,188743.5,222056.55
+no_checker,15,4,11,2.27,,42.5,3.25,4351,0.00121,1758.0,50517.7

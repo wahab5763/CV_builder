@@ -1,0 +1,1 @@
+Data Engineer. Requirements: Python, SQL, ETL pipelines, Azure Data Engineer certification.

@@ -565,6 +565,7 @@ class SessionService:
         session_id: str,
         owner_token_hash: str,
         idempotency_key: str,
+        skip_fact_checker: bool = False,
     ) -> tuple[SessionSummaryResponse, bool]:
         """Run bounded Writer <-> Fact-Checker + render DOCX/PDF + final ATS.
 
@@ -621,6 +622,18 @@ class SessionService:
                         attempt=state.writer_attempts,
                     )
                 )
+
+                if skip_fact_checker:
+                    verified_draft = draft
+                    state.activity_log.append(
+                        AgentActivityItem(
+                            step_index=len(state.activity_log) + 1,
+                            agent_name="fact_checker",
+                            status="skipped",
+                            decision_summary="Eval ablation mode: Fact-Checker disabled.",
+                        )
+                    )
+                    break
 
                 state.checker_attempts += 1
                 report, _ = run_fact_checker(

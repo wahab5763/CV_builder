@@ -1,0 +1,9 @@
+Rohan Verma | rohan.verma@example.invalid
+EXPERIENCE
+Backend Engineer | FinCore Systems | Feb 2022 - Present
+- Built REST microservices using Python and FastAPI backed by PostgreSQL.
+- Containerized production APIs with Docker.
+CERTIFICATIONS
+AWS Certified Solutions Architect Associate (2024)
+EDUCATION
+B.Tech Computer Science | State Tech Institute | 2017 - 2021

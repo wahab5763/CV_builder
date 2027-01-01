@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     llm_reasoning_effort: Literal["low", "medium", "high"] = "low"
 
     # Guardrails & Loop Bounds (G01–G04)
-    min_jd_chars: int = 80
+    min_jd_chars: int = 50
     max_jd_chars: int = 20_000
     max_answer_chars: int = 2_000
     max_cv_bytes: int = 5 * 1024 * 1024  # 5 MiB

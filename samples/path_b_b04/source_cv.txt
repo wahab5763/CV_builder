@@ -1,0 +1,7 @@
+Amina Hassan | amina.hassan@example.invalid
+EXPERIENCE
+Data Engineer | GridWorks Energy | 2021 - Present
+- Built Python and SQL ETL pipelines ingesting smart-meter telemetry.
+EDUCATION & CERTIFICATIONS
+M.Sc. Data Science | Metro University | 2019 - 2021
+Microsoft Certified: Azure Data Engineer Associate | 2023

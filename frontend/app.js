@@ -29,7 +29,11 @@
     state.busy = isBusy;
     if (isBusy && label) showStatus(label);
     document.querySelectorAll("button[type='submit'], #btn-deny, #btn-skip, #btn-finish-chat, #btn-confirm-profile, #btn-generate-cv").forEach((btn) => {
-      if (btn.id === "btn-generate-cv") return;
+      if (btn.id === "btn-generate-cv") {
+        const confirmed = Boolean(state.summary && state.summary.confirmed_revision === state.summary.revision);
+        btn.disabled = isBusy || !confirmed;
+        return;
+      }
       btn.disabled = isBusy;
     });
   }
@@ -57,7 +61,11 @@
     const list = $("activity-list");
     list.replaceChildren();
     $("session-status-pill").textContent = summary ? summary.status : "Idle";
-    if (!summary) return;
+    if (!summary) {
+      $("verdicts-section").classList.add("hidden");
+      $("verdicts-list").replaceChildren();
+      return;
+    }
 
     (summary.activity_log || []).forEach((item) => {
       const row = document.createElement("div");
