@@ -1,0 +1,43 @@
+# Secrets & Local Environment (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Virtual Environments & Python Artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Local Databases, Uploads, Generated Session Files & Real CVs (PRIVACY)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+uploads/
+tmp/
+logs/
+*.log
+# Never accidentally commit real personal CVs
+*real_cv*
+*personal_cv*
+
+# Jupyter Checkpoints
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
