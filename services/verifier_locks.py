@@ -198,11 +198,11 @@ def run_deterministic_locks(
             )
 
     # 4. Skills
-    for group_name, entries in draft.skills_grouped.items():
-        for idx, skill in enumerate(entries, start=1):
+    for grp in draft.skill_groups:
+        for idx, skill in enumerate(grp.skills, start=1):
             verdicts.append(
                 _audit_claim(
-                    claim_id=f"SKILL-{group_name}-{idx}",
+                    claim_id=f"SKILL-{grp.category}-{idx}",
                     claim_text=skill.name,
                     cited_ids=skill.supporting_fact_ids,
                     is_optional=True,
@@ -236,17 +236,18 @@ def prune_optional_rejected_claims(
                 kept_bullets.append(b)
         exp.bullets = kept_bullets
 
-    new_skills: dict[str, list] = {}
-    for group_name, entries in updated.skills_grouped.items():
+    new_groups = []
+    for grp in updated.skill_groups:
         kept_skills = []
-        for idx, skill in enumerate(entries, start=1):
-            cid = f"SKILL-{group_name}-{idx}"
+        for idx, skill in enumerate(grp.skills, start=1):
+            cid = f"SKILL-{grp.category}-{idx}"
             if cid in rejected_ids:
                 pruned_labels.append(f"{cid}: {skill.name}")
             else:
                 kept_skills.append(skill)
         if kept_skills:
-            new_skills[group_name] = kept_skills
-    updated.skills_grouped = new_skills
+            grp.skills = kept_skills
+            new_groups.append(grp)
+    updated.skill_groups = new_groups
 
     return updated, pruned_labels

@@ -353,6 +353,13 @@ class SkillEntry(StrictModel):
     supporting_fact_ids: list[str] = Field(..., min_length=1)
 
 
+class SkillGroup(StrictModel):
+    """Named group of verified skills (strict JSON-schema compatible)."""
+
+    category: str = Field(..., min_length=1, max_length=80)
+    skills: list[SkillEntry] = Field(default_factory=list)
+
+
 class ChangeLogEntry(StrictModel):
     """Explainable Path B diff entry documenting each material alteration."""
 
@@ -375,7 +382,7 @@ class CVDraft(StrictModel):
         default_factory=lambda: ["Summary", "Experience", "Skills", "Education"]
     )
     experiences: list[ExperienceBlock] = Field(default_factory=list)
-    skills_grouped: dict[str, list[SkillEntry]] = Field(default_factory=dict)
+    skill_groups: list[SkillGroup] = Field(default_factory=list)
     education: list[EducationBlock] = Field(default_factory=list)
     change_log: list[ChangeLogEntry] = Field(default_factory=list)
 

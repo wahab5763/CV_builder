@@ -121,8 +121,8 @@ def draft_to_plain_text(draft: CVDraft) -> str:
         parts.append(f"{exp.title} | {exp.employer} | {exp.date_range}")
         parts.extend(b.text for b in exp.bullets)
     parts.append("Skills")
-    for grp, items in draft.skills_grouped.items():
-        parts.append(f"{grp}: " + ", ".join(s.name for s in items))
+    for grp in draft.skill_groups:
+        parts.append(f"{grp.category}: " + ", ".join(s.name for s in grp.skills))
     parts.append("Education")
     for edu in draft.education:
         parts.append(f"{edu.degree_or_cert} | {edu.institution} | {edu.date_range}")

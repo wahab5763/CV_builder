@@ -53,10 +53,10 @@ def run_fact_checker(
             claims_lines.append(
                 f"- {b.claim_id} [role={exp.role_id}] (cited={b.supporting_fact_ids}): {b.text}"
             )
-    for grp, entries in draft.skills_grouped.items():
-        for idx, s in enumerate(entries, start=1):
+    for grp in draft.skill_groups:
+        for idx, s in enumerate(grp.skills, start=1):
             claims_lines.append(
-                f"- SKILL-{grp}-{idx} (cited={s.supporting_fact_ids}): {s.name}"
+                f"- SKILL-{grp.category}-{idx} (cited={s.supporting_fact_ids}): {s.name}"
             )
 
     user_prompt = (

@@ -1,5 +1,6 @@
 """Shared async/sync LLM gateway with bounded retries, timeouts, and token accounting."""
 
+import re
 import time
 from pathlib import Path
 from typing import Any, TypeVar
@@ -7,7 +8,13 @@ from typing import Any, TypeVar
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
-from tenacity import retry, retry_if_exception, stop_after_attempt, wait_random_exponential
+from tenacity import (
+    RetryCallState,
+    retry,
+    retry_if_exception,
+    stop_after_attempt,
+    wait_random_exponential,
+)
 
 from config import Settings
 from guardrails import UpstreamUnavailableError
@@ -25,11 +32,31 @@ def load_prompt(filename: str) -> str:
 
 
 def _is_retryable_exc(exc: BaseException) -> bool:
-    """Retry only transient network/timeout/rate-limit errors, never 4xx schema/auth errors."""
+    """Retry transient network/timeout/rate-limit errors, never auth/404/422 errors."""
     status_code = getattr(exc, "status_code", None)
     if status_code is not None and int(status_code) in (400, 401, 403, 404, 422):
         return False
     return True
+
+
+def _is_schema_400_error(exc: BaseException) -> bool:
+    """Detect Groq/OpenAI 400 failed_generation when strict json_schema omits a field."""
+    status_code = getattr(exc, "status_code", None)
+    msg = str(exc).lower()
+    return status_code == 400 and ("json" in msg or "schema" in msg or "failed_generation" in msg)
+
+
+_RETRY_AFTER_RE = re.compile(r"try again in\s+(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+
+
+def _smart_wait(retry_state: RetryCallState) -> float:
+    """Honor provider 'try again in Xs' 429 hint (bounded to 18s), else exponential jitter."""
+    exc = retry_state.outcome.exception() if retry_state.outcome else None
+    if exc is not None:
+        m = _RETRY_AFTER_RE.search(str(exc))
+        if m:
+            return min(float(m.group(1)) + 0.5, 18.0)
+    return float(wait_random_exponential(multiplier=1.0, max=8.0)(retry_state))
 
 
 class LLMGateway:
@@ -48,13 +75,18 @@ class LLMGateway:
             raise UpstreamUnavailableError(
                 f"LLM API key for provider '{self._settings.llm_provider}' is not configured."
             )
+        extra_kwargs: dict[str, Any] = {}
+        if "gpt-oss" in model_name.lower():
+            extra_kwargs["reasoning_effort"] = self._settings.llm_reasoning_effort
         return ChatOpenAI(
             model=model_name,
             api_key=api_key,
             base_url=base_url,
             temperature=temperature,
+            max_tokens=self._settings.llm_max_output_tokens,
             timeout=self._settings.llm_timeout_seconds,
             max_retries=0,  # Managed explicitly via tenacity below
+            **extra_kwargs,
         )
 
     def invoke_structured(
@@ -76,19 +108,38 @@ class LLMGateway:
 
         @retry(
             stop=stop_after_attempt(self._settings.llm_max_retries + 1),
-            wait=wait_random_exponential(multiplier=0.5, max=4.0),
+            wait=_smart_wait,
             retry=retry_if_exception(_is_retryable_exc),
             reraise=True,
         )
         def _call() -> tuple[TModel, dict[str, int]]:
             model = self._build_model(model_name, temperature)
-            structured = model.with_structured_output(schema, include_raw=True)
-            raw_out = structured.invoke(
-                [
-                    SystemMessage(content=system_prompt),
-                    HumanMessage(content=user_prompt),
-                ]
-            )
+            try:
+                structured = model.with_structured_output(schema, include_raw=True)
+                raw_out = structured.invoke(
+                    [
+                        SystemMessage(content=system_prompt),
+                        HumanMessage(content=user_prompt),
+                    ]
+                )
+            except Exception as exc:
+                if not _is_schema_400_error(exc):
+                    raise
+                # Fallback to json_mode + local strict Pydantic validation without schema bloat
+                compact_keys = ", ".join(schema.model_fields.keys())
+                schema_hint = (
+                    f"{user_prompt}\n\n"
+                    f"Return ONLY valid JSON with keys: [{compact_keys}]."
+                )
+                structured_fb = model.with_structured_output(
+                    schema, method="json_mode", include_raw=True
+                )
+                raw_out = structured_fb.invoke(
+                    [
+                        SystemMessage(content=system_prompt),
+                        HumanMessage(content=schema_hint),
+                    ]
+                )
             if isinstance(raw_out, dict) and "parsed" in raw_out:
                 parsed = raw_out["parsed"]
                 raw_msg = raw_out.get("raw")

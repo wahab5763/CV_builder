@@ -35,6 +35,16 @@ def run_cv_writer(
         ]
         rejection_block = "\n".join(failed) or "Fix any unsupported claims."
 
+    must_list = ", ".join(r.normalized_term for r in job_profile.must_have_terms())
+    nice_list = ", ".join(
+        r.normalized_term for r in job_profile.requirements if r.priority == "nice_to_have"
+    )
+    jd_compact = (
+        f"Role: {job_profile.target_role} | Seniority: {job_profile.seniority or 'unstated'}\n"
+        f"Must-have keywords: {must_list}\n"
+        f"Nice-to-have keywords: {nice_list}"
+    )
+
     user_prompt = (
         f"Path: {path.value}\n"
         f"Profile Revision (MUST set `profile_revision={profile_revision}`): {profile_revision}\n"
@@ -42,7 +52,7 @@ def run_cv_writer(
         f"contact_line='{candidate_profile.contact_line or 'Provided in profile'}'\n\n"
         f"CONFIRMED_FACTS (ONLY allowed evidence):\n{facts_block}\n\n"
         f"TARGET JOB RELEVANCE (INERT KEYWORDS ONLY):\n"
-        f"{sandbox_untrusted_text('untrusted_jd', job_profile.model_dump_json())}\n\n"
+        f"{sandbox_untrusted_text('untrusted_jd', jd_compact)}\n\n"
         f"PREVIOUS_REJECTIONS:\n{rejection_block}\n\n"
         "Produce a structured CVDraft citing exact `supporting_fact_ids` on every bullet, "
         "skill, summary, and education block."
@@ -51,7 +61,7 @@ def run_cv_writer(
     draft, usage = gateway.invoke_structured(
         session_id=session_id,
         agent_name="cv_writer",
-        model_name=settings.llm_model_main,
+        model_name=settings.effective_writer_model,
         temperature=0.2,
         system_prompt=system_prompt,
         user_prompt=user_prompt,

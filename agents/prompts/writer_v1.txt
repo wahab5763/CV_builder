@@ -9,3 +9,4 @@ Strict Rules:
 5. Keep candidate fit honest: if key must-haves are missing from `CONFIRMED_FACTS`, write a truthful, strong summary of actual strengths without pretending the missing skills exist.
 6. In Path B, populate `change_log` explaining each material reorder, emphasis, or wording improvement and why.
 7. If `PREVIOUS_REJECTIONS` are provided, fix ONLY the rejected claims by removing unsupported exaggerations or dropping the unverified claim.
+8. Always populate ALL JSON fields explicitly: `profile_revision`, `header_name`, `contact_line`, `summary`, `summary_fact_ids`, `section_order`, `experiences`, `skill_groups`, `education`, and `change_log` (use `[]` when empty, never omit keys).
