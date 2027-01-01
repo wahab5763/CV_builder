@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI CV Builder &amp; Optimizer — Verified Multi-Agent CV Service</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">PORTFOLIO 02</span>
+        <h1>AI CV Builder &amp; Optimizer</h1>
+        <p class="subtitle">Zero-fabrication multi-agent service · Every claim verified against your facts</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">API Docs</a>
+        <button id="btn-delete-session" class="btn btn-danger hidden" type="button">Delete Session</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="main-pane" aria-live="polite">
+      <div id="status-banner" class="banner hidden" role="status"></div>
+      <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
+
+      <!-- SCREEN 1: START -->
+      <section id="screen-start" class="panel">
+        <h2>1. Choose Your Path</h2>
+        <div class="path-selector" role="radiogroup" aria-label="Workflow path">
+          <button id="pick-path-a" class="path-card active" type="button" data-mode="A" aria-pressed="true">
+            <strong>Build from Scratch (Path A)</strong>
+            <span>Paste a job description. Our interviewer asks targeted questions until your profile is ready.</span>
+          </button>
+          <button id="pick-path-b" class="path-card" type="button" data-mode="B" aria-pressed="false">
+            <strong>Optimize Existing CV (Path B)</strong>
+            <span>Upload your PDF or DOCX CV + JD. See gap analysis, baseline ATS score, and grounded edits.</span>
+          </button>
+        </div>
+
+        <form id="start-form" class="stack">
+          <label class="field">
+            <span>Target Job Description <small>(80 – 20,000 characters)</small></span>
+            <textarea id="jd-input" rows="7" required placeholder="Paste the full job description here (role, requirements, responsibilities)..."></textarea>
+          </label>
+
+          <div id="cv-upload-wrap" class="field hidden">
+            <span>Current CV <small>(Text-selectable PDF or DOCX, max 5 MiB)</small></span>
+            <input id="cv-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+          </div>
+
+          <p class="privacy-note">
+            <strong>Privacy &amp; Truthfulness Notice:</strong> Never upload real sensitive IDs. Sessions expire in 24 hours, logs mask contact details, and you can delete your session and files at any time.
+          </p>
+
+          <div class="actions-row">
+            <button id="btn-start" class="btn btn-primary" type="submit">Start Session</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SCREEN 3 (PARTIAL): PATH B GAP ANALYSIS -->
+      <section id="screen-gaps" class="panel hidden">
+        <div class="panel-header">
+          <h2>Gap Analysis &amp; Baseline ATS</h2>
+          <div id="baseline-ats-pill" class="score-pill"></div>
+        </div>
+        <div id="gap-warnings" class="warn-box hidden"></div>
+        <div id="gap-list" class="gap-grid"></div>
+      </section>
+
+      <!-- SCREEN 2: INTERVIEW CHAT -->
+      <section id="screen-interview" class="panel hidden">
+        <div class="panel-header">
+          <h2>Targeted Interview</h2>
+          <span id="interview-progress" class="badge">Question 1</span>
+        </div>
+        <div id="chat-question-box" class="question-box">
+          <p id="question-text" class="question-text"></p>
+          <p id="question-why" class="question-why"></p>
+        </div>
+        <form id="answer-form" class="stack">
+          <label class="field">
+            <span>Your Answer <small>(Only share true experience; max 2,000 chars)</small></span>
+            <textarea id="answer-input" rows="3" placeholder="e.g., I built two invoice endpoints in FastAPI and tested them with pytest."></textarea>
+          </label>
+          <div class="actions-row wrap">
+            <button id="btn-send-answer" class="btn btn-primary" type="submit">Submit Answer</button>
+            <button id="btn-deny" class="btn btn-secondary" type="button">I don't have this</button>
+            <button id="btn-skip" class="btn btn-ghost" type="button">Skip Question</button>
+            <button id="btn-finish-chat" class="btn btn-ghost" type="button">Finish &amp; Review Profile</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SCREEN 4: PROFILE REVIEW -->
+      <section id="screen-review" class="panel hidden">
+        <div class="panel-header">
+          <h2>Review &amp; Confirm Your Profile</h2>
+          <span id="revision-badge" class="badge">Revision 1</span>
+        </div>
+        <p class="muted">Every fact below shows its exact source. Confirm your contact header and facts before generating — nothing is added that you didn't say.</p>
+
+        <div id="conflict-alert" class="warn-box hidden"></div>
+
+        <form id="header-form" class="grid-2-form">
+          <label class="field">
+            <span>Full Name</span>
+            <input id="input-full-name" type="text" required placeholder="e.g., Jordan Blake" />
+          </label>
+          <label class="field">
+            <span>Contact Line</span>
+            <input id="input-contact-line" type="text" required placeholder="e.g., jordan@example.invalid | Austin, TX" />
+          </label>
+          <div class="actions-row">
+            <button id="btn-save-header" class="btn btn-secondary" type="submit">Save Header</button>
+          </div>
+        </form>
+
+        <div id="facts-list" class="facts-list"></div>
+
+        <form id="add-fact-form" class="inline-form">
+          <select id="new-fact-category" aria-label="Fact category">
+            <option value="skill">Skill</option>
+            <option value="tool">Tool</option>
+            <option value="achievement">Achievement</option>
+            <option value="project">Project</option>
+            <option value="employer">Employer</option>
+            <option value="role">Role Title</option>
+            <option value="date">Date Range</option>
+            <option value="degree">Degree</option>
+            <option value="certification">Certification</option>
+          </select>
+          <input id="new-fact-value" type="text" placeholder="Add a verified fact (e.g., PostgreSQL)" />
+          <button id="btn-add-fact" class="btn btn-secondary" type="submit">Add Fact</button>
+        </form>
+
+        <div class="actions-row space-between">
+          <button id="btn-confirm-profile" class="btn btn-secondary" type="button">1. Confirm Profile</button>
+          <button id="btn-generate-cv" class="btn btn-primary" type="button" disabled>2. Generate Verified CV</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: RESULTS & DOWNLOADS -->
+      <section id="screen-results" class="panel hidden">
+        <div class="panel-header">
+          <h2>Verified CV &amp; ATS Report</h2>
+          <div id="final-ats-delta" class="score-pill"></div>
+        </div>
+
+        <div id="weak-fit-banner" class="warn-box hidden"></div>
+
+        <div class="actions-row">
+          <a id="dl-pdf" class="btn btn-primary" href="#" download>Download PDF</a>
+          <a id="dl-docx" class="btn btn-secondary" href="#" download>Download DOCX</a>
+          <button id="btn-back-review" class="btn btn-ghost" type="button">Edit Profile</button>
+        </div>
+
+        <div class="results-grid">
+          <div class="subcard">
+            <h3>ATS Breakdown (70 / 10 / 10 / 10)</h3>
+            <div id="ats-breakdown"></div>
+            <h4>Matched Must-Haves</h4>
+            <div id="matched-kw" class="chip-row"></div>
+            <h4>Missing Must-Haves</h4>
+            <div id="missing-kw" class="chip-row"></div>
+          </div>
+
+          <div class="subcard">
+            <h3>Path B Change Log</h3>
+            <div id="changelog-list" class="changelog-list"></div>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <h3>Verified CV Preview (Matches PDF &amp; DOCX)</h3>
+          <pre id="cv-preview" class="cv-preview"></pre>
+        </div>
+      </section>
+    </section>
+
+    <!-- PERSISTENT AGENT ACTIVITY PANEL -->
+    <aside class="activity-pane" aria-label="Agent Activity">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Agent Activity</h2>
+          <span id="session-status-pill" class="badge">Idle</span>
+        </div>
+        <p class="muted small">Live trace of agent steps and independent Fact-Checker verdicts.</p>
+        <div id="activity-list" class="activity-list"></div>
+        <div id="verdicts-section" class="hidden">
+          <h3>Fact-Checker Verdicts</h3>
+          <div id="verdicts-list" class="verdicts-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
