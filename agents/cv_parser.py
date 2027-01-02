@@ -69,10 +69,11 @@ def run_cv_parser(
         "Keep exact dates, titles, employers, degrees, certifications, tools, and metrics:\n\n"
         f"{sandbox_untrusted_text('untrusted_cv', parsed_doc.full_text)}"
     )
+    parser_model = settings.llm_model_parser or settings.llm_model_writer or settings.llm_model_main
     raw_out, usage = gateway.invoke_structured(
         session_id=session_id,
         agent_name="cv_parser",
-        model_name=settings.llm_model_main,
+        model_name=parser_model,
         temperature=0.0,
         system_prompt=system_prompt,
         user_prompt=user_prompt,

@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     # LLM Configuration
     llm_provider: Literal["openai", "groq", "google", "anthropic"] = "openai"
     llm_model_main: str = "gpt-4o-mini"
+    llm_model_parser: str | None = None
     llm_model_writer: str | None = None
     llm_model_checker: str = "gpt-4o-mini"
     llm_model_judge: str = "gpt-4o-mini"
@@ -57,7 +58,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 25.0
     llm_max_retries: int = 2
     llm_max_input_tokens: int = 24_000
-    llm_max_output_tokens: int = 3_072
+    llm_max_output_tokens: int = 6_144
     llm_reasoning_effort: Literal["low", "medium", "high"] = "low"
 
     # Guardrails & Loop Bounds (G01–G04)
